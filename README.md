@@ -4,6 +4,8 @@
 > 
 > **Status**: 🚧 Under Development
 
+[English](README.md) | [中文文档](README_CN.md)
+
 ## 📖 Introduction
 
 **CICD-Agent** is an intelligent release automation tool built with **LangGraph** and **Python**. It mimics the cognitive workflow of a Senior Release Manager, orchestrating various DevOps tools to ensure a high-quality mobile app release.

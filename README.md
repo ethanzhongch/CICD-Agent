@@ -48,3 +48,47 @@ graph LR
   * **Orchestration**: LangGraph (Stateful, multi-actor applications)
   * **LLM Integration**: LangChain (OpenAI / DeepSeek / Qwen)
   * **Data Validation**: Pydantic
+
+## ⚡ Quick Start
+
+This project uses **Ollama** for local inference and **uv** for dependency management.
+
+### 🛠️ Prerequisites
+
+1.  **Install uv** (Package Manager):
+    ```bash
+    # macOS / Linux (via Homebrew)
+    brew install uv
+    
+    # Or via Curl (Universal)
+    # curl -LsSf [https://astral.sh/uv/install.sh](https://astral.sh/uv/install.sh) | sh
+    ```
+    
+2.  **Install & Setup Ollama**:
+    * Download [Ollama](https://ollama.com/).
+    * **Start the Server**: Open the Ollama desktop app, or run command:
+        ```bash
+        ollama serve
+        ```
+    * **Pull the Model** (Ensure this matches `llm_configs.py`):
+        ```bash
+        ollama pull qwen3:8b
+        ```
+      
+### 🚀 Installation & Run
+
+1.  **Clone the Repository**:
+    ```bash
+    git clone https://github.com/ethanzhongch/CICD-Agent.git
+    cd CICD-Agent
+    ```
+
+2.  **Install Dependencies**:
+    ```bash
+    uv sync
+    ```
+
+3.  **Run the Agent**:
+    ```bash
+    uv run src/main.py
+    ```

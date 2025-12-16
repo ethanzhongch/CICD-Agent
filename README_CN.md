@@ -63,7 +63,7 @@ graph LR
     brew install uv
     
     # 或者通过 Curl 安装 (通用)
-    # curl -LsSf [https://astral.sh/uv/install.sh](https://astral.sh/uv/install.sh) | sh
+    # curl -LsSf https://astral.sh/uv/install.sh | sh
     ```
 
 2.  **安装并配置 Ollama**:
@@ -81,7 +81,7 @@ graph LR
 
 1.  **克隆仓库**:
     ```bash
-    git clone [https://github.com/ethanzhongch/CICD-Agent.git](https://github.com/ethanzhongch/CICD-Agent.git)
+    git clone https://github.com/ethanzhongch/CICD-Agent.git
     cd CICD-Agent
     ```
 

@@ -63,7 +63,7 @@ This project uses **Ollama** for local inference and **uv** for dependency manag
     brew install uv
     
     # Or via Curl (Universal)
-    # curl -LsSf [https://astral.sh/uv/install.sh](https://astral.sh/uv/install.sh) | sh
+    # curl -LsSf https://astral.sh/uv/install.sh | sh
     ```
     
 2.  **Install & Setup Ollama**:

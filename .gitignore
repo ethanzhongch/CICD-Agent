@@ -33,4 +33,7 @@ venv/
 ENV/
 env/
 
+# ignore report
+outputs/
+
 .DS_Store

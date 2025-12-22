@@ -3,6 +3,7 @@ from langgraph.graph import StateGraph, START, END
 from langgraph.prebuilt import ToolNode, tools_condition
 
 from src.cicd_assistant.state import AgentState
+from src.cicd_assistant.tools.filesystem import write_report_to_file
 from src.cicd_assistant.tools.mocks import (
     check_crashes,
     run_performance_test,
@@ -17,7 +18,7 @@ llm = build_default_llm()
 
 # 2. Bind Tools to the LLM
 # This gives the LLM the ability to "see" and "call" these functions.
-tools = [check_crashes, run_performance_test, build_apk, run_audit]
+tools = [check_crashes, run_performance_test, build_apk, run_audit, write_report_to_file]
 llm_with_tools = llm.bind_tools(tools)
 
 # 3. Define the Nodes

@@ -1,6 +1,8 @@
 from langchain_core.messages import HumanMessage
 
 from src.cicd_assistant.graph import graph
+# Import the template from our new prompts package
+from src.cicd_assistant.prompts import RELEASE_TASK_TEMPLATE
 
 # Configure Thread ID to simulate a persistent conversation thread.
 # In a real app, this ID would come from a user session or request.
@@ -10,6 +12,7 @@ config = {"configurable": {"thread_id": "1"}}
 def print_stream_events(events):
     """
     Helper function to parse and print stream events nicely.
+    It distinguishes between AI thoughts (calls) and Tool outputs.
     """
     for event in events:
         for key, value in event.items():
@@ -37,30 +40,39 @@ def main():
     print("🚀 Starting CICD Agent (Human-in-the-Loop Mode)...")
     print("-" * 50)
 
-    # 1. Define Initial State
-    # We set up the scenario: release v1.0.1 from branch release/v1.0.1
+    # 1. Define Variables
+    target_version = "1.0.1"
+    target_branch = "release/v1.0.1"
+    report_file = "release_report.md"
+
+    # 2. Prepare Prompt
+    # Use the template from the prompts package to generate the specific instruction
+    user_prompt = RELEASE_TASK_TEMPLATE.format(
+        version=target_version,
+        branch=target_branch,
+        report_filename=report_file
+    )
+
+    # 3. Define Initial State
     initial_state = {
-        "branch": "release/v1.0.1",
-        "version": "1.0.1",
+        "branch": target_branch,
+        "version": target_version,
         "crash_check_passed": False,
         "perf_check_passed": False,
         "audit_passed": False,
         "build_success": False,
         "messages": [
-            HumanMessage(content=(
-                "Please perform a release check for version 1.0.1. "
-                "Check crashes, then perf, then build, then audit."
-            ))
+            HumanMessage(content=user_prompt)
         ]
     }
 
-    # 2. Initial Run
+    # 4. Initial Run
     # Pass the config so the graph uses the checkpointer (memory)
     print("\n🔵 --- Initial Run ---")
     events = graph.stream(initial_state, config=config)
     print_stream_events(events)
 
-    # 3. Enter Interaction Loop
+    # 5. Enter Interaction Loop
     # We loop to handle pauses (interrupts) and user approvals
     while True:
         # Get the current state snapshot from memory
@@ -78,13 +90,13 @@ def main():
         print(f"Next Step: {snapshot.next}")
         print("!" * 50)
 
-        # 4. Human Approval
+        # 6. Human Approval
         user_input = input("\n👤 Do you approve this step? (yes/no): ").strip().lower()
 
         if user_input in ["y", "yes"]:
             print("\n🟢 Resuming Workflow...")
 
-            # 5. Resume Workflow
+            # Resume Workflow
             # Passing None as input tells LangGraph to resume from the suspended state
             events = graph.stream(None, config=config)
             print_stream_events(events)

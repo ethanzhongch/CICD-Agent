@@ -1,3 +1,4 @@
+from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import StateGraph, START, END
 from langgraph.prebuilt import ToolNode, tools_condition
 
@@ -55,5 +56,11 @@ builder.add_conditional_edges(
 # After a tool runs, the result goes back to the 'reasoner' so the LLM can see the output.
 builder.add_edge("tools", "reasoner")
 
+# 5. Setup Memory
+memory = MemorySaver()
+
 # Compile the Graph
-graph = builder.compile()
+graph = builder.compile(
+    checkpointer=memory,
+    interrupt_before=["tools"]
+)

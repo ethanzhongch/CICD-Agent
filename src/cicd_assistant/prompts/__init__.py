@@ -1,9 +1,13 @@
 """
-Exports prompt templates from various sub-modules.
+Exports prompt templates and builder functions.
 This allows users to import them directly from the package.
-Example: from src.cicd_assistant.prompts import RELEASE_TASK_TEMPLATE
+
+Example:
+from src.cicd_assistant.prompts import build_release_prompt
 """
 
-from .release import RELEASE_TASK_TEMPLATE
+# Import from the release.py module located in the same directory
+from .release import RELEASE_TASK_TEMPLATE, build_release_prompt
 
-__all__ = ["RELEASE_TASK_TEMPLATE"]
+# Define the public API exported when using 'from ... import *'
+__all__ = ["RELEASE_TASK_TEMPLATE", "build_release_prompt"]

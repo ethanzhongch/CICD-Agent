@@ -13,6 +13,7 @@ def check_crashes(version: str) -> str:
     time.sleep(1)  # Simulate network latency
 
     # Simulation: 90% chance of success, 10% chance of failure
+    # You can adjust this threshold or remove the randomness for deterministic demos
     if random.random() > 0.1:
         return "SUCCESS: No fatal crashes found. Crash free rate is 99.98%."
     else:
@@ -20,23 +21,24 @@ def check_crashes(version: str) -> str:
 
 
 @tool
-def run_performance_test(package: str) -> str:
-    """
-    Mock: Runs performance analysis (FPS, Memory, CPU) using tools like PerfDog.
-    """
-    print(f"\n⚡ [Mock] Running performance test for package: {package}...")
-    time.sleep(1.5)
-    return "SUCCESS: Avg FPS 58.5, Peak Memory 240MB, No leaks detected."
-
-
-@tool
-def build_apk(branch: str) -> str:
+def build_apk(version: str) -> str:
     """
     Mock: Triggers the build system (Gradle/Fastlane) to generate the APK.
+
+    Args:
+        version: The version number (e.g., '1.0.1') to name the artifact.
     """
-    print(f"\n🔨 [Mock] Starting build for branch: {branch}...")
+    print(f"\n🔨 [Mock] Starting build for version: {version}...")
     time.sleep(2)  # Simulate build time
-    return f"SUCCESS: Build complete. APK path: ./build/outputs/{branch}_release.apk"
+
+    # 🔗 LINK THE LOGIC:
+    # We construct the path to match the actual file in your src/fixtures directory.
+    # This creates a logical consistency in the Agent's reasoning.
+    # The agent will "think" it built the file that it is about to test.
+    apk_filename = f"app-v{version}.apk"
+    apk_path = f"src/fixtures/{apk_filename}"
+
+    return f"SUCCESS: Build complete. Artifact available at: {apk_path}"
 
 
 @tool

@@ -1,8 +1,8 @@
+import os
 from langchain_core.messages import HumanMessage
 
 from src.cicd_assistant.graph import graph
-# Import the template from our new prompts package
-from src.cicd_assistant.prompts import RELEASE_TASK_TEMPLATE
+from src.cicd_assistant.prompts import build_release_prompt
 
 # Configure Thread ID to simulate a persistent conversation thread.
 # In a real app, this ID would come from a user session or request.
@@ -45,12 +45,38 @@ def main():
     target_branch = "release/v1.0.1"
     report_file = "release_report.md"
 
+    # --- Configuration for Real Android Tools ---
+    # Update these values to match your specific Android project.
+    target_package = "com.ethan.easy"  # The package name of your App
+    target_activity = ".MainActivity"  # The main entry activity to launch
+
+    # --- APK Path Resolution ---
+    # Robustly calculate the absolute path to ensure the APK is found
+    # regardless of where the script is executed from.
+
+    # 1. Get the directory where main.py is located (src/cicd_assistant)
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+
+    # 2. Navigate up one level and into the fixtures directory
+    # Logical path: .../src/cicd_assistant/../fixtures/app-{target_version}.apk
+    apk_absolute_path = os.path.join(current_dir, "..", "fixtures", f"app-v{target_version}.apk")
+
+    # 3. Normalize the path (resolves '..' to create a clean absolute path)
+    apk_absolute_path = os.path.normpath(apk_absolute_path)
+
+    # 4. Debug print to confirm the path is correct
+    print(f"📂 APK Path Resolved: {apk_absolute_path}")
+
     # 2. Prepare Prompt
-    # Use the template from the prompts package to generate the specific instruction
-    user_prompt = RELEASE_TASK_TEMPLATE.format(
+    # Use the builder function to construct the full instruction.
+    # This injects the ADB configuration (package, activity, path) into the prompt.
+    full_prompt = build_release_prompt(
         version=target_version,
         branch=target_branch,
-        report_filename=report_file
+        report_filename=report_file,
+        package_name=target_package,
+        main_activity=target_activity,
+        apk_path=apk_absolute_path
     )
 
     # 3. Define Initial State
@@ -62,7 +88,7 @@ def main():
         "audit_passed": False,
         "build_success": False,
         "messages": [
-            HumanMessage(content=user_prompt)
+            HumanMessage(content=full_prompt)
         ]
     }
 

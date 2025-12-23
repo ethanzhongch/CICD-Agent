@@ -3,64 +3,74 @@ from langgraph.graph import StateGraph, START, END
 from langgraph.prebuilt import ToolNode, tools_condition
 
 from src.cicd_assistant.state import AgentState
+from src.cicd_assistant.llms.llm import build_default_llm
+
+# --- Tool Imports ---
 from src.cicd_assistant.tools.filesystem import write_report_to_file
+from src.cicd_assistant.tools.android_perf import run_real_performance_test
 from src.cicd_assistant.tools.mocks import (
     check_crashes,
-    run_performance_test,
     build_apk,
     run_audit
 )
-from src.cicd_assistant.llms.llm import build_default_llm
 
-# 1. Initialize the LLM using our configuration
-# We use the helper function we created earlier to get the configured ChatOllama instance.
+# 1. Initialize the LLM
+# Retrieves the configured ChatOllama instance.
 llm = build_default_llm()
 
-# 2. Bind Tools to the LLM
-# This gives the LLM the ability to "see" and "call" these functions.
-tools = [check_crashes, run_performance_test, build_apk, run_audit, write_report_to_file]
+# 2. Configure Tools
+# Define the list of tools available to the Agent.
+# We mix real implementation (ADB performance test) with mocks for other steps.
+tools = [
+    check_crashes,
+    run_real_performance_test,
+    build_apk,
+    run_audit,
+    write_report_to_file
+]
+
+# Bind tools to the LLM so it knows their schemas.
 llm_with_tools = llm.bind_tools(tools)
 
-# 3. Define the Nodes
+# 3. Define Nodes
+
 def reasoner(state: AgentState):
     """
-    The Brain Node:
-    It takes the current state (messages), sends them to the LLM,
-    and returns the LLM's response (which might be a tool call or a final answer).
+    The Reasoner Node (The Brain).
+    It invokes the LLM with the current message history.
+    The output will be either a text response or a tool call request.
     """
-    # Simply invoke the LLM with the message history
     return {"messages": [llm_with_tools.invoke(state["messages"])]}
 
 # 4. Build the Graph
 builder = StateGraph(AgentState)
 
 # Add Nodes
-# 'reasoner': The LLM thinking process
-# 'tools': The execution environment for the tools (provided by LangGraph)
 builder.add_node("reasoner", reasoner)
 builder.add_node("tools", ToolNode(tools))
 
-# Add Edges (The Flow)
-# Start -> Reasoner
+# Add Edges (Control Flow)
+# Entry point -> Reasoner
 builder.add_edge(START, "reasoner")
 
 # Conditional Edge:
-# After the 'reasoner' node, LangGraph checks if the LLM wants to call a tool.
-# - If YES (tool_calls exists) -> go to "tools"
-# - If NO (it's a text response) -> go to END
+# Check if the LLM requested a tool call.
+# - If YES -> route to "tools"
+# - If NO  -> route to END (Workflow finishes)
 builder.add_conditional_edges(
     "reasoner",
     tools_condition,
 )
 
 # Loop back:
-# After a tool runs, the result goes back to the 'reasoner' so the LLM can see the output.
+# After a tool executes, return results to the reasoner for the next step.
 builder.add_edge("tools", "reasoner")
 
-# 5. Setup Memory
+# 5. Compile the Graph
 memory = MemorySaver()
 
-# Compile the Graph
+# 'interrupt_before=["tools"]' enables Human-in-the-Loop mode.
+# The graph will pause before executing any tool, waiting for user approval.
 graph = builder.compile(
     checkpointer=memory,
     interrupt_before=["tools"]

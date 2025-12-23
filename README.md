@@ -11,10 +11,10 @@
 **CICD-Agent** is an intelligent release automation tool built with **LangGraph** and **Python**. It mimics the cognitive workflow of a Senior Release Manager, orchestrating various DevOps tools to ensure a high-quality mobile app release.
 
 The agent handles the end-to-end decision-making process:
-* **Pre-flight Checks**: Verifies if fatal crashes are resolved via Bugly/Sentry.
-* **Performance Evaluation**: Analyzes FPS and memory usage via PerfDog.
-* **Build Execution**: Triggers Gradle or Fastlane for APK generation.
-* **Compliance Audit**: Checks for APK size increments and security vulnerabilities (MobSF).
+* **Build Execution (Mock)**: Triggers Gradle/Fastlane logic and locates artifacts.
+* **Pre-flight Checks (Mock)**: Verifies if fatal crashes are resolved via Bugly/Sentry simulation.
+* **Compliance Audit (Mock)**: Checks for APK size increments and security vulnerabilities.
+* **Real Device Performance**: **(New!)** Uses **ADB** to install the APK on a real device/emulator, launch the app, and analyze Memory Usage (PSS) in real-time.
 
 ## 🏗️ Architecture
 
@@ -31,10 +31,10 @@ graph LR
     
     subgraph ToolKit ["🛠️ Tool Kit"]
         direction TB
-        T_Crash["1. 🔎 Crashlytics"]
-        T_Perf["2. ⚡ PerfDog"]
-        T_Build["3. 🔨 Builder (Gradle/Fastlane)"]
-        T_Audit["4. 🛡️ Audit (Size & Security)"]
+        T_Build["1. 🔨 Builder (Mock Gradle)"]
+        T_Crash["2. 🔎 Crashlytics (Mock)"]
+        T_Audit["3. 🛡️ Audit (Mock Security)"]
+        T_Perf["4. 📱 Real Device Test (ADB)"]
     end
     
     User("👤 User Input") ==> Reasoning
@@ -48,8 +48,8 @@ graph LR
   * **Core**: Python 3.10+
   * **Package Manager**: `uv` (Ultra-fast Python package installer)
   * **Orchestration**: LangGraph (Stateful, multi-actor applications)
-  * **LLM Integration**: LangChain (OpenAI / DeepSeek / Qwen)
-  * **Data Validation**: Pydantic
+  * **LLM Integration**: LangChain + Ollama (OpenAI / DeepSeek / Qwen)
+  * **Mobile Bridge**: Android Debug Bridge (ADB)
 
 ## ⚡ Quick Start
 
@@ -65,18 +65,20 @@ This project uses **Ollama** for local inference and **uv** for dependency manag
     # Or via Curl (Universal)
     # curl -LsSf https://astral.sh/uv/install.sh | sh
     ```
-    
-2.  **Install & Setup Ollama**:
+
+2.  **System Requirements**:
+    * **ADB Tools**: Ensure `adb` is in your PATH and an Android device/emulator is connected.
     * Download [Ollama](https://ollama.com/).
     * **Start the Server**: Open the Ollama desktop app, or run command:
         ```bash
         ollama serve
         ```
-    * **Pull the Model** (Ensure this matches `llm_configs.py`):
+
+3.  **Pull the Model** (Ensure this matches `llm_configs.py`):
         ```bash
         ollama pull qwen3:8b
         ```
-      
+
 ### 🚀 Installation & Run
 
 1.  **Clone the Repository**:
@@ -90,7 +92,39 @@ This project uses **Ollama** for local inference and **uv** for dependency manag
     uv sync
     ```
 
-3.  **Run the Agent**:
-    ```bash
-    uv run src/main.py
+3.  **Prepare Test Resources (Critical Step) 📦**:
+    To keep the repository light and secure, we do **not** distribute APK files. You must provide a test APK:
+    
+    1.  Build your Android App (Debug version).
+    2.  Rename the APK to: **`app-v1.0.1.apk`**
+    3.  Place it in: `src/fixtures/`
+    
+    *Structure:*
+    ```text
+    src/fixtures/app-v1.0.1.apk
     ```
+
+4.  **Configure Target App**:
+    Edit `src/cicd_assistant/main.py` to match your APK's details:
+    ```python
+    target_package = "com.your.package.name" 
+    target_activity = ".MainActivity"
+    ```
+
+5.  **Run the Agent**:
+    ```bash
+    # Ensure Ollama is running and phone is connected via USB
+    uv run src/cicd_assistant/main.py
+    ```
+
+## 📝 Output
+
+The agent will generate a report file at `outputs/release_report.md` (or root depending on config) containing:
+* Build status
+* Crash analysis results
+* Real-time Memory usage from the device
+* Final Go/No-Go decision
+
+## 📄 License
+
+MIT

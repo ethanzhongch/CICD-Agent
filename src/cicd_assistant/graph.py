@@ -8,10 +8,10 @@ from src.cicd_assistant.llms.llm import build_default_llm
 # --- Tool Imports ---
 from src.cicd_assistant.tools.filesystem import write_report_to_file
 from src.cicd_assistant.tools.android_perf import run_real_performance_test
+from src.cicd_assistant.tools.android_audit import run_real_audit
 from src.cicd_assistant.tools.mocks import (
     check_crashes,
     build_apk,
-    run_audit
 )
 
 # 1. Initialize the LLM
@@ -25,7 +25,7 @@ tools = [
     check_crashes,
     run_real_performance_test,
     build_apk,
-    run_audit,
+    run_real_audit,
     write_report_to_file
 ]
 

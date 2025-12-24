@@ -11,9 +11,9 @@
 **CICD-Agent** 是一个基于 **LangGraph** 和 **Python** 构建的智能发布自动化工具。它模拟了高级发布经理的认知工作流，编排各种 DevOps 工具以确保移动应用的高质量发布。
 
 该智能体负责处理端到端的决策过程：
-* **构建执行 (模拟)**：触发 Gradle/Fastlane 构建逻辑并定位产物。
-* **预检 (模拟)**：通过模拟 Bugly/Sentry 检查致命崩溃是否已修复。
-* **合规审计 (模拟)**：检查 APK 体积增量和安全漏洞。
+* **构建执行 (Mock)**：触发 Gradle/Fastlane 构建逻辑并定位产物。
+* **预检 (Mock)**：通过模拟 Bugly/Sentry 检查致命崩溃是否已修复。
+* **静态安全分析**：**(新增!)** 使用 **Androguard** 深度解析 APK 二进制文件，验证包名完整性、SDK 版本，**检测 Debug 签名**以及高危敏感权限。
 * **真机性能测试**：**(新增!)** 使用 **ADB** 在真机/模拟器上安装 APK，启动应用并实时分析内存占用 (PSS)。
 
 ## 🏗️ 架构
@@ -33,7 +33,7 @@ graph LR
         direction TB
         T_Build["1. 🔨 构建器 (Mock Gradle)"]
         T_Crash["2. 🔎 崩溃检测 (Mock)"]
-        T_Audit["3. 🛡️ 合规审计 (Mock Security)"]
+        T_Audit["3. 🛡️ 静态分析 (Androguard)"]
         T_Perf["4. 📱 真机测试 (ADB)"]
     end
     
@@ -48,7 +48,8 @@ graph LR
   * **核心语言**: Python 3.10+
   * **包管理器**: `uv` (超快 Python 包管理器)
   * **编排框架**: LangGraph (有状态的多智能体应用)
-  * **LLM 集成**: LangChain + Ollama (OpenAI / DeepSeek / Qwen)
+  * **LLM 集成**: LangChain + Ollama (Llama3 / Qwen)
+  * **静态分析**: Androguard (APK 逆向工程库)
   * **移动端桥接**: Android Debug Bridge (ADB)
 
 ## ⚡ 快速开始
@@ -119,10 +120,10 @@ graph LR
 
 ## 📝 输出结果
 
-智能体将在 `outputs/release_report.md`（或根目录，取决于配置）生成一份报告，包含：
-* 构建状态
-* 崩溃分析结果
-* 来自真机的实时内存使用数据
+智能体将在 `outputs/release_report.md` 生成一份报告，包含：
+* 构建状态验证
+* **安全审计**: 高危权限列表 & 签名证书检查
+* **性能数据**: 真机实时内存占用 (PSS)
 * 最终的发布决策 (Go/No-Go)
 
 ## 📄 许可证

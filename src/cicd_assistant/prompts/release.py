@@ -12,17 +12,19 @@ Your Goal is to execute the following pipeline strictly in order:
 PHASE 1: EXECUTION (Run these tools first)
 1. Ensure the code compiles (Mock Build).
 2. Check for code stability (Mock Crash Check).
-3. Perform security audit (Mock Audit).
+3. Perform STATIC ANALYSIS on the APK (Real Audit).
+   - You MUST check if the APK is signed with a 'Debug Key'.
+   - You MUST check for High-Risk permissions.
 4. Run performance test on REAL DEVICE (ADB).
 
 PHASE 2: REPORTING (Wait for PHASE 1 results!)
-5. AFTER all tools have finished and returned their output, gather the real data (e.g., memory usage numbers, crash counts).
-6. ONLY THEN, generate and write the final summary to the release report file: {report_filename}.
+5. AFTER all tools have finished, gather the real data.
+6. Generate and write the final summary to the release report file: {report_filename}.
 
 Constraint:
 - Do NOT write the report until you have received the output from the performance test.
-- The report MUST include the specific memory usage value (MB) returned by the ADB tool.
-- If any step fails, stop and report the error.
+- **CRITICAL**: If the Audit Tool says "is_debug_build": true, you MUST mark the release as FAILED in the report.
+- The report MUST include the APK file size, Target SDK version, and Memory Usage (PSS) from ADB.
 """
 
 

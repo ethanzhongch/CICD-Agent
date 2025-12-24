@@ -13,7 +13,7 @@
 The agent handles the end-to-end decision-making process:
 * **Build Execution (Mock)**: Triggers Gradle/Fastlane logic and locates artifacts.
 * **Pre-flight Checks (Mock)**: Verifies if fatal crashes are resolved via Bugly/Sentry simulation.
-* **Compliance Audit (Mock)**: Checks for APK size increments and security vulnerabilities.
+* **Static Security Analysis**: **(New!)** Uses **Androguard** to parse the binary APK, verifying package integrity, SDK versions, **Debug signatures**, and detecting high-risk permissions.
 * **Real Device Performance**: **(New!)** Uses **ADB** to install the APK on a real device/emulator, launch the app, and analyze Memory Usage (PSS) in real-time.
 
 ## 🏗️ Architecture
@@ -33,7 +33,7 @@ graph LR
         direction TB
         T_Build["1. 🔨 Builder (Mock Gradle)"]
         T_Crash["2. 🔎 Crashlytics (Mock)"]
-        T_Audit["3. 🛡️ Audit (Mock Security)"]
+        T_Audit["3. 🛡️ Static Analysis (Androguard)"]
         T_Perf["4. 📱 Real Device Test (ADB)"]
     end
     
@@ -48,7 +48,8 @@ graph LR
   * **Core**: Python 3.10+
   * **Package Manager**: `uv` (Ultra-fast Python package installer)
   * **Orchestration**: LangGraph (Stateful, multi-actor applications)
-  * **LLM Integration**: LangChain + Ollama (OpenAI / DeepSeek / Qwen)
+  * **LLM Integration**: LangChain + Ollama (Llama3 / Qwen)
+  * **Static Analysis**: Androguard (APK Reverse Engineering)
   * **Mobile Bridge**: Android Debug Bridge (ADB)
 
 ## ⚡ Quick Start
@@ -119,10 +120,10 @@ This project uses **Ollama** for local inference and **uv** for dependency manag
 
 ## 📝 Output
 
-The agent will generate a report file at `outputs/release_report.md` (or root depending on config) containing:
-* Build status
-* Crash analysis results
-* Real-time Memory usage from the device
+The agent will generate a report file at `outputs/release_report.md` containing:
+* Build status verification
+* **Security Audit**: High-risk permissions & Signature check
+* **Performance**: Real-time Memory usage (PSS)
 * Final Go/No-Go decision
 
 ## 📄 License

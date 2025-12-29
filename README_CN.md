@@ -1,62 +1,64 @@
-# 🚀 发布管理智能体 (CICD-Agent)
+# 🚀 Release Master Agent (CICD-Agent)
 
-> 基于 ReAct 架构，自动化移动端发布流程的 AI DevOps 智能体。
-> 
+> 一个基于 ReAct 架构的 AI 驱动 DevOps Agent，用于自动化移动端发布流程。
+>
 > **状态**: 🚧 开发中
 
 [English](README.md) | [中文文档](README_CN.md)
 
 ## 📖 简介
 
-**CICD-Agent** 是一个基于 **LangGraph** 和 **Python** 构建的智能发布自动化工具。它模拟了高级发布经理的认知工作流，编排各种 DevOps 工具以确保移动应用的高质量发布。
+**CICD-Agent** 是一个基于 **LangGraph** 和 **Python** 构建的智能发布自动化工具。它模仿高级发布经理的认知工作流，编排真实的 DevOps 工具以确保高质量的移动应用发布。
 
-该智能体负责处理端到端的决策过程：
-* **构建执行 (Mock)**：触发 Gradle/Fastlane 构建逻辑并定位产物。
-* **预检 (Mock)**：通过模拟 Bugly/Sentry 检查致命崩溃是否已修复。
-* **静态安全分析**：**(新增!)** 使用 **Androguard** 深度解析 APK 二进制文件，验证包名完整性、SDK 版本，**检测 Debug 签名**以及高危敏感权限。
-* **真机性能测试**：**(新增!)** 使用 **ADB** 在真机/模拟器上安装 APK，启动应用并实时分析内存占用 (PSS)。
+Agent 处理端到端的决策过程：
+
+* **真实构建执行 (Real Build Execution)**: **(已升级!)** 触发真实的 Gradle 任务 (`assembleDebug/Release`)。支持 **标准 Android** 和 **Kotlin Multiplatform (KMP)** 项目结构。根据分支自动定位并重命名 APK 制品。
+* **发布前检查 (Pre-flight Checks)**: (Mock) 验证是否通过 Bugly/Sentry 模拟解决了致命崩溃。
+* **静态安全分析 (Static Security Analysis)**: 使用 **Androguard** 解析二进制 APK，验证包完整性、SDK 版本、**Debug 签名**，并检测高风险权限。
+* **真机性能测试 (Real Device Performance)**: 使用 **ADB** 安装 APK（自动授予权限），执行 **冷启动** (强制停止 -> 启动)，并实时分析内存使用情况 (PSS)。
 
 ## 🏗️ 架构
 
-本项目实现了 **ReAct (Reasoning + Acting)** 模式。智能体作为一个中央“大脑”，根据当前状态和观察结果，从工具箱中动态选择工具执行任务。
+本项目实现了 **ReAct (推理 + 行动)** 模式。Agent 作为一个中央“大脑”，根据当前状态和观察结果从工具箱中动态选择工具。
 
 ```mermaid
 graph LR
-    subgraph AgentSystem ["🤖 智能体系统 (Agent System)"]
+    subgraph AgentSystem ["🤖 Agent 系统"]
         direction TB
         Memory[("🧠 记忆/上下文")]
         Reasoning["⚡ 推理引擎 (大脑)"]
         Memory <--> Reasoning
     end
-    
-    subgraph ToolKit ["🛠️ 工具箱 (Tool Kit)"]
+
+    subgraph ToolKit ["🛠️ 工具箱"]
         direction TB
-        T_Build["1. 🔨 构建器 (Mock Gradle)"]
-        T_Crash["2. 🔎 崩溃检测 (Mock)"]
+        T_Build["1. 🔨 真实 Gradle 构建器"]
+        T_Crash["2. 🔎 Crashlytics (模拟)"]
         T_Audit["3. 🛡️ 静态分析 (Androguard)"]
         T_Perf["4. 📱 真机测试 (ADB)"]
     end
-    
+
     User("👤 用户输入") ==> Reasoning
-    Reasoning -- "执行动作" --> ToolKit
-    ToolKit -- "观察结果" --> Reasoning
+    Reasoning -- "行动" --> ToolKit
+    ToolKit -- "观察" --> Reasoning
     Reasoning ==> FinalResult["📝 最终报告"]
 ```
 
 ## 🛠️ 技术栈
 
-  * **核心语言**: Python 3.10+
-  * **包管理器**: `uv` (超快 Python 包管理器)
-  * **编排框架**: LangGraph (有状态的多智能体应用)
-  * **LLM 集成**: LangChain + Ollama (Llama3 / Qwen)
-  * **静态分析**: Androguard (APK 逆向工程库)
-  * **移动端桥接**: Android Debug Bridge (ADB)
+* **核心**: Python 3.10+
+* **包管理器**: `uv` (超快 Python 包安装器)
+* **编排**: LangGraph (有状态的多角色应用)
+* **LLM 集成**: LangChain + Ollama (Llama3 / Qwen)
+* **构建系统**: Gradle (Android / KMP)
+* **静态分析**: Androguard (APK 逆向工程)
+* **移动端桥接**: Android Debug Bridge (ADB)
 
 ## ⚡ 快速开始
 
-本项目使用 **Ollama** 进行本地推理，并使用 **uv** 进行依赖管理。
+本项目使用 **Ollama** 进行本地推理，使用 **uv** 进行依赖管理。
 
-### 🛠️ 前置要求
+### 🛠️ 前置条件
 
 1.  **安装 uv** (包管理器):
     ```bash
@@ -67,18 +69,15 @@ graph LR
     # curl -LsSf https://astral.sh/uv/install.sh | sh
     ```
 
-2.  **系统要求**:
-    * **ADB 工具**: 确保终端可以运行 `adb` 命令，且有一台 Android 手机/模拟器已连接。
-    * 下载 [Ollama](https://ollama.com/)。
-    * **启动服务**: 打开 Ollama 桌面应用，或运行命令:
-        ```bash
-        ollama serve
-        ```
+2.  **环境设置 (真实构建的关键)**:
+    * **Java JDK**: 安装版本 11 或 17 (需设置 `JAVA_HOME`)。
+    * **Android SDK**: 已安装 (需设置 `ANDROID_HOME`)。
+    * **ADB Tools**: 确保 `adb` 在系统 PATH 中，并且 Android 设备/模拟器已连接。
 
-3.  **拉取模型** (确保与 `llm_configs.py` 中的配置一致):
-        ```bash
-        ollama pull qwen3:8b
-        ```
+3.  **LLM 设置**:
+    * 下载 [Ollama](https://ollama.com/)。
+    * 启动服务: `ollama serve`
+    * 拉取模型: `ollama pull qwen3:8b` (需匹配 `llm_configs.py`)
 
 ### 🚀 安装与运行
 
@@ -93,38 +92,48 @@ graph LR
     uv sync
     ```
 
-3.  **准备测试资源 (关键步骤) 📦**:
-    为了保持仓库轻量且安全，我们**不分发** APK 文件。你必须手动提供一个测试用的 APK：
-    
-    1.  构建你的 Android 应用（Debug 版本）。
-    2.  将 APK 重命名为：**`app-v1.0.1.apk`**
-    3.  将其放置在：`src/fixtures/` 目录下。
-    
-    *目录结构示例:*
-    ```text
-    src/fixtures/app-v1.0.1.apk
-    ```
+3.  **配置目标项目 ⚙️**:
+    你 **无需** 再手动提供 APK 文件。直接让 Agent 指向你的 Android 源码即可。
 
-4.  **配置目标应用**:
-    编辑 `src/cicd_assistant/main.py` 以匹配你的 APK 信息：
+    编辑 `src/cicd_assistant/main.py`:
+
     ```python
-    target_package = "com.your.package.name"  # 你的包名
-    target_activity = ".MainActivity"         # 你的启动 Activity
+    # 1. Android/KMP 项目根目录路径 (包含 gradlew 的文件夹)
+    android_project_root = "/path/to/your/project"
+
+    # 2. App 详情 (必须匹配 AndroidManifest.xml 和 ADB 输出)
+    # 提示: 运行 `adb shell dumpsys window | grep mCurrentFocus` 来查找这些信息。
+    target_package = "com.example.app"
+    target_activity = ".MainActivity"
+
+    # 3. 构建变体 (对于未签名的 CI 测试，推荐使用 "debug")
+    target_variant = "debug"
     ```
 
-5.  **运行智能体**:
+4.  **连接设备**:
+    确保设备/模拟器已连接并授权:
     ```bash
-    # 确保 Ollama 已运行且手机已通过 USB 连接
+    adb devices
+    ```
+
+5.  **运行 Agent**:
+    ```bash
     uv run src/cicd_assistant/main.py
     ```
 
-## 📝 输出结果
+## 📝 输出
 
-智能体将在 `outputs/release_report.md` 生成一份报告，包含：
-* 构建状态验证
-* **安全审计**: 高危权限列表 & 签名证书检查
-* **性能数据**: 真机实时内存占用 (PSS)
-* 最终的发布决策 (Go/No-Go)
+Agent 将自动执行以下步骤：
+1.  从源码 **构建** 项目并将 APK 保存到 `src/fixtures/`。
+2.  **审计** 生成的 APK。
+3.  在真机上 **安装并启动** APK (冷启动)。
+4.  在 `outputs/release_report.md` 生成 **最终报告**。
+
+## ❓ 常见问题 (Troubleshooting)
+
+* **ADB Error: Device not found**: 确保设备在 `adb devices` 中可见。
+* **Error type 3: Activity class does not exist**: 仔细检查 `main.py` 中的 `target_package` 和 `target_activity`。包名必须与手机上安装的完全一致。
+* **Install Failed (No Certificates)**: 确保 `target_variant` 设置为 `"debug"`。Release 构建需要在 `build.gradle` 中配置签名信息。
 
 ## 📄 许可证
 

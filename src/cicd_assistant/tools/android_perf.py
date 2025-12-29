@@ -37,8 +37,12 @@ def run_real_performance_test(package_name: str, apk_path: str = None, main_acti
 
     try:
         # 1. Check for connected devices
+        # Modified: Checking line count is more robust than checking 'endswith'
         devices_check = subprocess.run([adb_path, "devices"], capture_output=True, text=True)
-        if devices_check.stdout.strip().endswith("List of devices attached"):
+        output_lines = devices_check.stdout.strip().splitlines()
+
+        # If there is only 1 line (the header "List of devices attached"), no device is connected
+        if len(output_lines) <= 1:
             return json.dumps({
                 "status": "ERROR",
                 "message": "No Android device/emulator connected."
@@ -53,9 +57,14 @@ def run_real_performance_test(package_name: str, apk_path: str = None, main_acti
                 return json.dumps({"status": "ERROR", "message": f"APK file not found at: {abs_apk_path}"})
 
             print(f"📦 [Real Tool] Installing APK from {abs_apk_path}...")
-            # '-r' for reinstall, '-t' for test-only APKs
-            install_res = subprocess.run([adb_path, "install", "-r", "-t", abs_apk_path], capture_output=True,
-                                         text=True)
+
+            # Added '-g': Grant all runtime permissions to prevent popups
+            # '-r': Reinstall, '-t': Allow test packages
+            install_res = subprocess.run(
+                [adb_path, "install", "-r", "-t", "-g", abs_apk_path],
+                capture_output=True,
+                text=True
+            )
 
             if install_res.returncode != 0:
                 return json.dumps({
@@ -64,7 +73,7 @@ def run_real_performance_test(package_name: str, apk_path: str = None, main_acti
                 })
             print("✅ Installation complete.")
 
-        # 3. Launch the App (Strictly using am start)
+        # 3. Launch the App
         if not main_activity:
             return json.dumps({
                 "status": "FAILED",
@@ -72,13 +81,20 @@ def run_real_performance_test(package_name: str, apk_path: str = None, main_acti
             })
 
         print(f"🚀 [Real Tool] Launching activity: {package_name}/{main_activity}...")
+
+        # [NEW] Force Stop: Ensure a cold start to clear cache/state
+        subprocess.run([adb_path, "shell", "am", "force-stop", package_name], capture_output=True)
+        time.sleep(1)  # Short pause after kill
+
         component = f"{package_name}/{main_activity}"
+
+        # Added '-W': Wait for the launch to complete
         subprocess.run(
-            [adb_path, "shell", "am", "start", "-n", component],
+            [adb_path, "shell", "am", "start", "-W", "-n", component],
             capture_output=True, text=True
         )
 
-        # Wait for app initialization (Cold Start)
+        # Wait for app initialization (Warm up time)
         time.sleep(5)
 
         # 4. Measure Memory (dumpsys meminfo)
@@ -113,3 +129,44 @@ def run_real_performance_test(package_name: str, apk_path: str = None, main_acti
 
     except Exception as e:
         return json.dumps({"status": "ERROR", "message": f"Exception: {str(e)}"})
+
+
+# ==========================================
+# 🧪 UNIT TEST (Run this file directly)
+# ==========================================
+if __name__ == "__main__":
+    # ⚠️ UPDATE THIS: Your actual package and activity
+    test_package = "com.ethan.easy"
+    test_activity = ".MainActivity"
+
+    # Logic to automatically find an APK in fixtures for testing
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    fixtures_dir = os.path.join(current_dir, "../../../src/fixtures")
+
+    apk_files = []
+    if os.path.exists(fixtures_dir):
+        import glob
+
+        apk_files = glob.glob(os.path.join(fixtures_dir, "*.apk"))
+
+    # Use the first APK found, or None if folder is empty
+    test_apk_path = apk_files[0] if apk_files else None
+
+    print("--- 🟢 STARTING ADB PERF TEST ---")
+    print(f"Target: {test_package}")
+    print(f"APK: {test_apk_path}")
+
+    try:
+        # Use .invoke() because it is a LangChain Tool
+        output = run_real_performance_test.invoke({
+            "package_name": test_package,
+            "main_activity": test_activity,
+            "apk_path": test_apk_path
+        })
+
+        print("\n--- 🏁 RESULT JSON ---")
+        parsed = json.loads(output)
+        print(json.dumps(parsed, indent=4))
+
+    except Exception as e:
+        print(f"❌ Test Failed: {e}")
